@@ -42,7 +42,8 @@
  *   loss cross one during its moves, the slope is wrong and the gradient may be right. Take other
  *   values for the check then, such as random ones, or a smaller step.
  * - In a network at its start, many gradients are 0, because the weights of its last layer are. The
- *   other gradients aren't checked there. Give each value a small random move first.
+ *   other gradients aren't checked there. Give each value a small random move first, with
+ *   gradient_check_move_values().
  * - When all gradients of a block are tiny, the rounding errors of the loss are large beside them,
  *   and a right gradient is called wrong. With a loss around 100, a step of 1e-5 and a limit of
  *   1e-6, this begins with gradients below about 1e-3. A softmax that is almost certain has such
@@ -275,6 +276,58 @@ enum gradient_check_status gradient_check_list(const struct parameter_block *blo
  *   such a one have to be looked at with gradient_check_measure_slope().
  */
 enum gradient_check_status gradient_check_block(const struct parameter_block *block, const struct gradient_check_loss *loss, struct gradient_check_result *result_out);
+
+/**
+ * A generator of random numbers that belongs to the program: each call gives the next number, 0 or
+ * more and less than 1. prng_uniform() of libprng is one, with the address of its struct prng as
+ * the context.
+ *
+ * @param void *context
+ *   What gradient_check_move_values() got for the generator.
+ *
+ * @return double
+ *   The number.
+ */
+typedef double (*gradient_check_uniform_function)(void *context);
+
+/**
+ * Move each value of a model by a small random number, for a check at another place.
+ *
+ * In a network at its start, the weights of the last layer are often 0. Then the layers before it
+ * have no gradient, and nobody can see whether their backward pass is right. So move the values
+ * first, calculate the gradient for the new ones, and then check it:
+ *
+ *    status = gradient_check_move_values(blocks, block_count, prng_uniform, &prng, 0.1);
+ *
+ * A value gets largest_move * (2 * number - 1) on top, with one number of the generator for each
+ * value, in the order of the list. So the same numbers give the same moves. A move of 0.1 is a good
+ * one for values around 1.
+ *
+ * @param const struct parameter_block *blocks
+ *   The parameters of the model, as for gradient_check_list(). They need no gradient. One that is
+ *   there stays as it is, and belongs to the values from before the move.
+ * @param size_t block_count
+ *   How many blocks the list has.
+ * @param gradient_check_uniform_function uniform
+ *   The generator.
+ * @param void *context
+ *   What the generator gets with each call. It may be NULL.
+ * @param double largest_move
+ *   How far a value is moved at most, to either side: above 0 and finite.
+ *
+ * @return enum gradient_check_status
+ *   GRADIENT_CHECK_OK when each value was moved. It says nothing about a gradient here.
+ *   GRADIENT_CHECK_BAD_ARGUMENT for a NULL pointer, for a largest move that isn't above 0 and
+ *   finite, and for a block without a name, without values or with the count 0.
+ *   GRADIENT_CHECK_WRONG_FORM for blocks that don't belong together, as parameter_check() says.
+ *   GRADIENT_CHECK_NOTHING_TO_COMPARE for a list without a block.
+ *   GRADIENT_CHECK_NOT_FINITE for a value that is NaN or infinite.
+ *   GRADIENT_CHECK_TOO_LARGE for a value that a move could make infinite.
+ *   After each of these, no value has moved, and no number was drawn.
+ *   GRADIENT_CHECK_CALLBACK_FAILED when the generator gives a number that isn't in [0, 1). The
+ *   values before this one have moved then, and the others are as they were.
+ */
+enum gradient_check_status gradient_check_move_values(const struct parameter_block *blocks, size_t block_count, gradient_check_uniform_function uniform, void *context, double largest_move);
 
 /**
  * Measure how a loss changes with one value, without any gradient. It is for a test that compares

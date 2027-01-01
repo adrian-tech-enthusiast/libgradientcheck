@@ -25,6 +25,7 @@
 #include <num_array.h>
 #include <num_check.h>
 #include "../include/gradient_check.h"
+#include "list_form.h"
 #include "slopes.h"
 
 /**
@@ -39,35 +40,6 @@ static const struct gradient_check_result no_result = {
   .slope = NAN,
   .refused_block = SIZE_MAX,
 };
-
-/**
- * Check that the blocks of a list belong together, and that they have a gradient.
- *
- * @param const struct parameter_block *blocks
- *   The list.
- * @param size_t block_count
- *   How many blocks it has.
- *
- * @return enum gradient_check_status
- *   GRADIENT_CHECK_OK, _NOTHING_TO_COMPARE, _BAD_ARGUMENT, _WRONG_FORM or _TOO_LARGE.
- */
-static enum gradient_check_status check_form(const struct parameter_block *blocks, size_t block_count) {
-  if (block_count == 0) {
-    return GRADIENT_CHECK_NOTHING_TO_COMPARE;
-  }
-  switch (parameter_check(blocks, block_count)) {
-    case PARAMETER_OK:
-      return (blocks[0].gradient == NULL) ? GRADIENT_CHECK_BAD_ARGUMENT : GRADIENT_CHECK_OK;
-    case PARAMETER_TOO_LARGE:
-      return GRADIENT_CHECK_TOO_LARGE;
-    case PARAMETER_WRONG_FORM:
-      return GRADIENT_CHECK_WRONG_FORM;
-    case PARAMETER_BAD_ARGUMENT:
-    case PARAMETER_NOT_FINITE:
-    default:
-      return GRADIENT_CHECK_BAD_ARGUMENT;
-  }
-}
 
 /**
  * Look at the numbers of each block, before any loss is calculated.
@@ -263,9 +235,12 @@ enum gradient_check_status gradient_check_list(const struct parameter_block *blo
   if (blocks == NULL || !gradient_check_internal_is_loss(loss) || !num_is_finite_positive(loss->error_limit)) {
     return GRADIENT_CHECK_BAD_ARGUMENT;
   }
-  enum gradient_check_status status = check_form(blocks, block_count);
+  enum gradient_check_status status = gradient_check_internal_check_form(blocks, block_count);
   if (status != GRADIENT_CHECK_OK) {
     return status;
+  }
+  if (blocks[0].gradient == NULL) {
+    return GRADIENT_CHECK_BAD_ARGUMENT;
   }
   struct gradient_check_result found = no_result;
   status = compare_list(blocks, block_count, loss, &found);
