@@ -46,8 +46,8 @@ program that uses libgradientcheck doesn't need them:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.0.0) or later | answers small questions about numbers |
-| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.0.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.0.0) or later | is needed to build libparameter |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.0) or later | answers small questions about numbers |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.2.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.2.0) or later | is needed to build libparameter |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -56,12 +56,12 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libgradientcheck/releases). These commands
-install version 1.0.0:
+install version 1.0.1:
 
 1. Install libparameter, and then download the library and its two headers:
 
    ```bash
-   VERSION=v1.0.0
+   VERSION=v1.0.1
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libgradientcheck/releases/download/$VERSION/libgradientcheck.so.1 -o /usr/local/lib/libgradientcheck.so.1
    sudo ln -sf libgradientcheck.so.1 /usr/local/lib/libgradientcheck.so
    for header in gradient_check gradient_check_status_codes; do
