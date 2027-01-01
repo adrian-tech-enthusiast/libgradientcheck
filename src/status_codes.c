@@ -26,7 +26,7 @@ const char* gradient_check_status_text(enum gradient_check_status status) {
     case GRADIENT_CHECK_OK:
       return "The gradient is right.";
     case GRADIENT_CHECK_BAD_ARGUMENT:
-      return "The call is wrong: a pointer is NULL, a field of the loss isn't set, a block isn't complete, or the list has no gradient.";
+      return "The call is wrong: a pointer is NULL, a field of the loss isn't set, a block isn't complete, the list has no gradient, or the largest move isn't above 0 and finite.";
     case GRADIENT_CHECK_NOT_FINITE:
       return "A value or its gradient is NaN or infinite.";
     case GRADIENT_CHECK_TOO_LARGE:
@@ -34,7 +34,7 @@ const char* gradient_check_status_text(enum gradient_check_status status) {
     case GRADIENT_CHECK_WRONG_FORM:
       return "The blocks of the list don't belong together: parameter_check() refuses it.";
     case GRADIENT_CHECK_CALLBACK_FAILED:
-      return "A loss is NaN or infinite.";
+      return "A loss is NaN or infinite, or the generator gave a number that isn't in [0, 1).";
     case GRADIENT_CHECK_WRONG_GRADIENT:
       return "The gradient is wrong.";
     case GRADIENT_CHECK_NOTHING_TO_COMPARE:

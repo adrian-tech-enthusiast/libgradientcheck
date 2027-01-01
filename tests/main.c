@@ -21,6 +21,7 @@
 #include <stddef.h>
 #include <test.h>
 #include "compare_unit_tests.h"
+#include "move_unit_tests.h"
 #include "network_unit_tests.h"
 #include "refusal_unit_tests.h"
 #include "slope_unit_tests.h"
@@ -38,6 +39,7 @@ int main(void) {
     {"right and wrong gradients", run_compare_unit_tests, NULL},
     {"the gradient of a small network", run_network_unit_tests, NULL},
     {"what is refused", run_refusal_unit_tests, NULL},
+    {"small random moves of the values", run_move_unit_tests, NULL},
     {"the sentences for the statuses", run_status_unit_tests, NULL},
   };
   return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]));

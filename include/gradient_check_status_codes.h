@@ -24,7 +24,8 @@
 /**
  * How a check ended. The gradient was compared for GRADIENT_CHECK_OK and
  * GRADIENT_CHECK_WRONG_GRADIENT. Each other status is a refusal: nothing is known about the
- * gradient, and the result has no numbers.
+ * gradient, and the result has no numbers. gradient_check_move_values() compares nothing, and gives
+ * GRADIENT_CHECK_OK when it has moved each value.
  */
 enum gradient_check_status {
 
@@ -34,8 +35,8 @@ enum gradient_check_status {
   GRADIENT_CHECK_OK = 0,
 
   /**
-   * The call is wrong: a pointer is NULL, a field of the loss isn't set, a block isn't complete, or
-   * the list has no gradient.
+   * The call is wrong: a pointer is NULL, a field of the loss isn't set, a block isn't complete,
+   * the list has no gradient, or the largest move isn't above 0 and finite.
    */
   GRADIENT_CHECK_BAD_ARGUMENT = 1,
 
@@ -56,7 +57,7 @@ enum gradient_check_status {
   GRADIENT_CHECK_WRONG_FORM = 4,
 
   /**
-   * A loss is NaN or infinite.
+   * A loss is NaN or infinite, or the generator gave a number that isn't in [0, 1).
    */
   GRADIENT_CHECK_CALLBACK_FAILED = 5,
 
