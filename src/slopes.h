@@ -40,7 +40,10 @@ bool gradient_check_internal_is_loss(const struct gradient_check_loss *loss);
  * Measure how the loss changes with one value, which has its own number again at the end.
  *
  * @param const struct gradient_check_loss *loss
- *   The loss.
+ *   The loss. Its own limit isn't looked at.
+ * @param double error_limit
+ *   The limit for the error of the slope, above 0, or infinity for none. A value whose real move
+ *   uses up more than half of it is refused.
  * @param double *value
  *   The value, which is finite.
  * @param double *slope_out
@@ -49,7 +52,7 @@ bool gradient_check_internal_is_loss(const struct gradient_check_loss *loss);
  * @return enum gradient_check_status
  *   GRADIENT_CHECK_OK, _STEP_TOO_SMALL, _CALLBACK_FAILED, _LOSS_CHANGES or _TOO_LARGE.
  */
-enum gradient_check_status gradient_check_internal_measure_slope(const struct gradient_check_loss *loss, double *value, double *slope_out);
+enum gradient_check_status gradient_check_internal_measure_slope(const struct gradient_check_loss *loss, double error_limit, double *value, double *slope_out);
 
 /**
  * Calculate the loss for the values as they are.

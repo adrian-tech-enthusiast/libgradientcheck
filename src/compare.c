@@ -121,7 +121,7 @@ static enum gradient_check_status check_numbers(const struct parameter_block *bl
  */
 static enum gradient_check_status measure_value(const struct parameter_block *block, size_t place, const struct gradient_check_loss *loss, double *slope_out) {
   double gradient = block->gradient[place];
-  enum gradient_check_status status = gradient_check_internal_measure_slope(loss, &block->values[place], slope_out);
+  enum gradient_check_status status = gradient_check_internal_measure_slope(loss, loss->error_limit, &block->values[place], slope_out);
   if (status == GRADIENT_CHECK_OK && block->gradient[place] != gradient) {
     return GRADIENT_CHECK_LOSS_CHANGES;
   }

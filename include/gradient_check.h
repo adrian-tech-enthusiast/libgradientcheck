@@ -239,7 +239,10 @@ struct gradient_check_result {
  *   GRADIENT_CHECK_ZERO_GRADIENT for a block whose gradients are all 0, unless it is marked as
  *   without effect: its backward pass was probably forgotten.
  *   GRADIENT_CHECK_STEP_TOO_SMALL when a value is so large that it can't be moved by this step: its
- *   digits end before those of the step, and the real move is more than 1 % away from it.
+ *   digits end before those of the step. The real move is longer or shorter by more than half of
+ *   error_limit, as a part of the step, or by more than 1 %. Take smaller values or a larger step
+ *   then. With a limit of 1e-6, this begins at values around 1e5 for a step of 1e-5, and around
+ *   1e7 for a step of 1e-3.
  *   GRADIENT_CHECK_CALLBACK_FAILED for a loss that is NaN or infinite.
  *   GRADIENT_CHECK_LOSS_CHANGES when the loss for the values as they are isn't the same before the
  *   check and after it, or when its function was seen to change a value or a gradient. A value that
@@ -286,7 +289,7 @@ enum gradient_check_status gradient_check_block(const struct parameter_block *bl
  *
  * @return double
  *   The slope. NaN for everything that gradient_check_list() refuses, so a comparison with it is
- *   false.
+ *   false. Without a limit, a real move may be up to 1 % longer or shorter than the step.
  */
 double gradient_check_measure_slope(const struct gradient_check_loss *loss, double *value);
 

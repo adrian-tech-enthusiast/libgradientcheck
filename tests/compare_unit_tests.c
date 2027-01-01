@@ -212,11 +212,128 @@ static int check_single_block(void) {
   return failures + unit_test_report("gradient_check_block()", status == GRADIENT_CHECK_WRONG_GRADIENT && single.largest_error == 0.5, "divides by a size, also when every slope is below 0");
 }
 
+/**
+ * A parabola: the square of the distance to its lowest place.
+ */
+struct parabola {
+
+  /**
+   * The value.
+   *
+   * @var double number.
+   */
+  double number;
+
+  /**
+   * The lowest place.
+   *
+   * @var double lowest.
+   */
+  double lowest;
+};
+
+/**
+ * Calculate the height of a parabola.
+ *
+ * @param void *context
+ *   The struct parabola.
+ *
+ * @return double
+ *   The height.
+ */
+static double calculate_parabola(void *context) {
+  const struct parabola *parabola = context;
+  double distance = parabola->number - parabola->lowest;
+  return distance * distance;
+}
+
+/**
+ * A large value with a right gradient.
+ */
+struct large_value_case {
+
+  /**
+   * What it is, for the line of the check.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The value.
+   *
+   * @var double number.
+   */
+  double number;
+
+  /**
+   * The formula.
+   *
+   * @var enum gradient_check_formula formula.
+   */
+  enum gradient_check_formula formula;
+
+  /**
+   * The step.
+   *
+   * @var double step.
+   */
+  double step;
+
+  /**
+   * The limit for the error.
+   *
+   * @var double error_limit.
+   */
+  double error_limit;
+
+  /**
+   * The status.
+   *
+   * @var enum gradient_check_status expected.
+   */
+  enum gradient_check_status expected;
+};
+
+/**
+ * Check that a right gradient of a large value is never called wrong. When the digits of the value
+ * end too near to those of the step, nothing is known about the gradient. The border is half of the
+ * limit: around 1.5 * 2^52, the real move for a step of 49.6 is 0.81 % longer.
+ *
+ * @return int
+ *   The number of failed checks.
+ */
+static int check_large_values(void) {
+  static const struct large_value_case cases[] = {
+    {"two losses at 100,000.7", 100000.7, GRADIENT_CHECK_TWO_LOSSES, 1e-5, 1e-6, GRADIENT_CHECK_OK},
+    {"two losses at 1,000,000.7", 1000000.7, GRADIENT_CHECK_TWO_LOSSES, 1e-5, 1e-6, GRADIENT_CHECK_STEP_TOO_SMALL},
+    {"two losses at 100,000,000.7", 100000000.7, GRADIENT_CHECK_TWO_LOSSES, 1e-5, 1e-6, GRADIENT_CHECK_STEP_TOO_SMALL},
+    {"four losses at 100,000.7", 100000.7, GRADIENT_CHECK_FOUR_LOSSES, 1e-3, 1e-6, GRADIENT_CHECK_OK},
+    {"four losses at 1,000,000.7", 1000000.7, GRADIENT_CHECK_FOUR_LOSSES, 1e-3, 1e-6, GRADIENT_CHECK_OK},
+    {"four losses at 100,000,000.7", 100000000.7, GRADIENT_CHECK_FOUR_LOSSES, 1e-3, 1e-6, GRADIENT_CHECK_STEP_TOO_SMALL},
+    {"a move error just below half of the limit", 0x1.8p52, GRADIENT_CHECK_TWO_LOSSES, 49.6, 0.0165, GRADIENT_CHECK_OK},
+    {"a move error just above half of the limit", 0x1.8p52, GRADIENT_CHECK_TWO_LOSSES, 49.6, 0.0158, GRADIENT_CHECK_STEP_TOO_SMALL},
+    {"a move error of 1.3 %, and a limit of 50 %", 0x1.8p52, GRADIENT_CHECK_TWO_LOSSES, 30.4, 0.5, GRADIENT_CHECK_STEP_TOO_SMALL},
+  };
+  int failures = 0;
+  for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+    struct parabola parabola = {.number = cases[i].number, .lowest = cases[i].number - 1.0};
+    double gradient = 2.0;
+    const struct parameter_block block = {.values = &parabola.number, .gradient = &gradient, .count = 1};
+    const struct gradient_check_loss loss = {.calculate = calculate_parabola, .context = &parabola, .formula = cases[i].formula, .step = cases[i].step, .error_limit = cases[i].error_limit};
+    struct gradient_check_result result;
+    enum gradient_check_status status = gradient_check_block(&block, &loss, &result);
+    failures += unit_test_report("gradient_check_block()", status == cases[i].expected, cases[i].name);
+  }
+  return failures;
+}
+
 /** {@inheritdoc} */
 int run_compare_unit_tests(void) {
   int failures = check_gradients();
   failures += check_limit();
   failures += check_huge_gradient();
   failures += check_single_block();
+  failures += check_large_values();
   return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

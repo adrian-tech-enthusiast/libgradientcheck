@@ -77,7 +77,8 @@ enum gradient_check_status {
   GRADIENT_CHECK_ZERO_GRADIENT = 8,
 
   /**
-   * A value is so large that the step doesn't move it, or moves it by another distance.
+   * A value is so large that the step doesn't move it, or moves it by another distance. Nothing is
+   * known about the gradient then.
    */
   GRADIENT_CHECK_STEP_TOO_SMALL = 9,
 

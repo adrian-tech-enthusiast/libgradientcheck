@@ -29,7 +29,8 @@
 #include "slopes.h"
 
 /**
- * How far the real move of a value may be from the step, as a part of the step.
+ * How far the real move of a value may be from the step, as a part of the step, when the limit for
+ * the error allows more.
  */
 #define LARGEST_MOVE_ERROR 0.01
 
@@ -69,15 +70,17 @@ enum gradient_check_status gradient_check_internal_calculate_again(const struct 
  *   The number.
  * @param double step
  *   The step, above 0 or below it.
+ * @param double largest_error
+ *   How much longer or shorter the real move may be, as a part of the step.
  *
  * @return bool
- *   true when the real move is at most 1 % longer or shorter. A step that moves nothing gives the
- *   same loss each time, and that would look like a slope of 0.
+ *   true when the real move is as long as that. A step that moves nothing gives the same loss each
+ *   time, and that would look like a slope of 0.
  */
-static bool is_moved_by(double number, double step) {
+static bool is_moved_by(double number, double step, double largest_error) {
   double moved_number = number + step;
   double move = moved_number - number;
-  return fabs(move - step) <= LARGEST_MOVE_ERROR * fabs(step);
+  return fabs(move - step) <= largest_error * fabs(step);
 }
 
 /**
@@ -90,20 +93,17 @@ static bool is_moved_by(double number, double step) {
  * @param double number
  *   Its own number.
  * @param double distance
- *   How far each side is away.
+ *   How far each side is away. Both sides are finite.
  * @param double *difference_out
  *   Receives the upper loss minus the lower one, on success only.
  *
  * @return enum gradient_check_status
- *   GRADIENT_CHECK_OK, _CALLBACK_FAILED, _LOSS_CHANGES or _TOO_LARGE.
+ *   GRADIENT_CHECK_OK, _CALLBACK_FAILED or _LOSS_CHANGES.
  */
 static enum gradient_check_status measure_difference(const struct gradient_check_loss *loss, double *value, double number, double distance, double *difference_out) {
   const double numbers[2] = {number + distance, number - distance};
   double losses[2];
   for (size_t i = 0; i < 2; i++) {
-    if (!isfinite(numbers[i])) {
-      return GRADIENT_CHECK_TOO_LARGE;
-    }
     *value = numbers[i];
     enum gradient_check_status status = gradient_check_internal_calculate(loss, &losses[i]);
     if (status != GRADIENT_CHECK_OK) {
@@ -124,16 +124,45 @@ static enum gradient_check_status measure_difference(const struct gradient_check
  *   The number of the value.
  * @param double step
  *   The step.
+ * @param double largest_error
+ *   How much longer or shorter each real move may be, as a part of the step.
  *
  * @return enum gradient_check_status
  *   GRADIENT_CHECK_OK, _TOO_LARGE or _STEP_TOO_SMALL.
  */
-static enum gradient_check_status check_move(double number, double step) {
+static enum gradient_check_status check_move(double number, double step, double largest_error) {
   if (!isfinite(number + step) || !isfinite(number - step)) {
     return GRADIENT_CHECK_TOO_LARGE;
   }
-  bool can_move = is_moved_by(number, step) && is_moved_by(number, -step);
+  bool can_move = is_moved_by(number, step, largest_error) && is_moved_by(number, -step, largest_error);
   return can_move ? GRADIENT_CHECK_OK : GRADIENT_CHECK_STEP_TOO_SMALL;
+}
+
+/**
+ * Tell whether a value can be moved by each step of a formula.
+ *
+ * A step is a number that the value is moved by, and the value has only so many digits. So the
+ * real move is a little longer or shorter than the step, and the slope is wrong by the same part,
+ * however right the gradient is. That part has to be small beside the limit for the error: half of
+ * it leaves the other half to the formula and to the rounding errors of the loss.
+ *
+ * @param const struct gradient_check_loss *loss
+ *   The loss.
+ * @param double error_limit
+ *   The limit for the error of the slope, above 0.
+ * @param double number
+ *   The number of the value.
+ *
+ * @return enum gradient_check_status
+ *   GRADIENT_CHECK_OK, _TOO_LARGE or _STEP_TOO_SMALL.
+ */
+static enum gradient_check_status check_moves(const struct gradient_check_loss *loss, double error_limit, double number) {
+  double largest_error = fmin(LARGEST_MOVE_ERROR, 0.5 * error_limit);
+  enum gradient_check_status status = check_move(number, loss->step, largest_error);
+  if (status == GRADIENT_CHECK_OK && loss->formula == GRADIENT_CHECK_FOUR_LOSSES) {
+    status = check_move(number, 2.0 * loss->step, largest_error);
+  }
+  return status;
 }
 
 /**
@@ -141,6 +170,8 @@ static enum gradient_check_status check_move(double number, double step) {
  *
  * @param const struct gradient_check_loss *loss
  *   The loss.
+ * @param double error_limit
+ *   The limit for the error of the slope, above 0.
  * @param double *value
  *   The value.
  * @param double *slope_out
@@ -149,13 +180,13 @@ static enum gradient_check_status check_move(double number, double step) {
  * @return enum gradient_check_status
  *   GRADIENT_CHECK_OK, _STEP_TOO_SMALL, _CALLBACK_FAILED, _LOSS_CHANGES or _TOO_LARGE.
  */
-static enum gradient_check_status measure_slope(const struct gradient_check_loss *loss, double *value, double *slope_out) {
+static enum gradient_check_status measure_slope(const struct gradient_check_loss *loss, double error_limit, double *value, double *slope_out) {
   double number = *value;
   double step = loss->step;
   double near_difference = 0.0;
   double far_difference = 0.0;
   bool has_four_losses = (loss->formula == GRADIENT_CHECK_FOUR_LOSSES);
-  enum gradient_check_status status = check_move(number, step);
+  enum gradient_check_status status = check_moves(loss, error_limit, number);
   if (status == GRADIENT_CHECK_OK) {
     status = measure_difference(loss, value, number, step, &near_difference);
   }
@@ -176,9 +207,9 @@ static enum gradient_check_status measure_slope(const struct gradient_check_loss
 }
 
 /** {@inheritdoc} */
-enum gradient_check_status gradient_check_internal_measure_slope(const struct gradient_check_loss *loss, double *value, double *slope_out) {
+enum gradient_check_status gradient_check_internal_measure_slope(const struct gradient_check_loss *loss, double error_limit, double *value, double *slope_out) {
   double number = *value;
-  enum gradient_check_status status = measure_slope(loss, value, slope_out);
+  enum gradient_check_status status = measure_slope(loss, error_limit, value, slope_out);
   *value = number;
   return status;
 }
@@ -192,7 +223,8 @@ double gradient_check_measure_slope(const struct gradient_check_loss *loss, doub
   double slope = 0.0;
   enum gradient_check_status status = gradient_check_internal_calculate(loss, &number_before);
   if (status == GRADIENT_CHECK_OK) {
-    status = gradient_check_internal_measure_slope(loss, value, &slope);
+    // Nothing is compared here, so no limit says how exact the slope has to be.
+    status = gradient_check_internal_measure_slope(loss, HUGE_VAL, value, &slope);
   }
   if (status == GRADIENT_CHECK_OK) {
     status = gradient_check_internal_calculate_again(loss, number_before);

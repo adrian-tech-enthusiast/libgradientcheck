@@ -365,6 +365,91 @@ static int check_infinite_numbers(void) {
   return failures + unit_test_value("it has its own number again", number, 1.5e308, 0.0);
 }
 
+/**
+ * A value that is so large that its digits end near those of the step.
+ */
+struct real_move_case {
+
+  /**
+   * What it shows, for the line of the check.
+   *
+   * @var const char *name.
+   */
+  const char *name;
+
+  /**
+   * The value.
+   *
+   * @var double number.
+   */
+  double number;
+
+  /**
+   * The step.
+   *
+   * @var double step.
+   */
+  double step;
+
+  /**
+   * The formula.
+   *
+   * @var enum gradient_check_formula formula.
+   */
+  enum gradient_check_formula formula;
+
+  /**
+   * The slope, or NaN for a refusal.
+   *
+   * @var double expected.
+   */
+  double expected;
+};
+
+/**
+ * Check how far a real move may be from its step. Around 1.5 * 2^52, a double has no digits behind
+ * the point, so a step of 49.6 moves a value by 50, and one of 30.4 by 30.
+ *
+ * @return int
+ *   The number of failed checks.
+ */
+static int check_real_moves(void) {
+  static const struct real_move_case cases[] = {
+    {"two losses, and a move that is 0.8 % longer", 0x1.8p52, 49.6, GRADIENT_CHECK_TWO_LOSSES, 100.0 / 99.2},
+    {"two losses, and a move that is 1.3 % shorter", 0x1.8p52, 30.4, GRADIENT_CHECK_TWO_LOSSES, (double)NAN},
+    {"four losses, and a move that is 1.3 % shorter", 0x1.8p52, 30.4, GRADIENT_CHECK_FOUR_LOSSES, (double)NAN},
+    {"two losses, and a second step that nobody takes", 0x1p53 - 1.0, 1.0, GRADIENT_CHECK_TWO_LOSSES, 1.0},
+    {"four losses, and a second step of half its length", 0x1p53 - 1.0, 1.0, GRADIENT_CHECK_FOUR_LOSSES, (double)NAN},
+  };
+  int failures = 0;
+  for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+    double number = cases[i].number;
+    const struct gradient_check_loss loss = {.calculate = calculate_kink, .context = &number, .formula = cases[i].formula, .step = cases[i].step};
+    double slope = gradient_check_measure_slope(&loss, &number);
+    failures += unit_test_value(cases[i].name, slope, cases[i].expected, 0.0);
+  }
+  return failures;
+}
+
+/**
+ * Check that a value has its own number again when its moves are rounded: from 0.0001, one step or
+ * two steps of 0.001 down and up again end beside it.
+ *
+ * @return int
+ *   The number of failed checks.
+ */
+static int check_rounded_moves(void) {
+  struct power power = {.number = 1e-4, .exponent = 1};
+  struct gradient_check_loss loss = {.calculate = calculate_power, .context = &power, .formula = GRADIENT_CHECK_TWO_LOSSES, .step = 1e-3};
+  double slope = gradient_check_measure_slope(&loss, &power.number);
+  int failures = unit_test_value("two losses, and moves that are rounded", slope, 1.0, 1e-12);
+  failures += unit_test_value("two losses leave its own number", power.number, 1e-4, 0.0);
+  loss.formula = GRADIENT_CHECK_FOUR_LOSSES;
+  slope = gradient_check_measure_slope(&loss, &power.number);
+  failures += unit_test_value("four losses, and moves that are rounded", slope, 1.0, 1e-12);
+  return failures + unit_test_value("four losses leave its own number", power.number, 1e-4, 0.0);
+}
+
 /** {@inheritdoc} */
 int run_slope_unit_tests(void) {
   int failures = check_formulas();
@@ -373,5 +458,7 @@ int run_slope_unit_tests(void) {
   failures += check_refused_arguments();
   failures += check_failing_losses();
   failures += check_infinite_numbers();
+  failures += check_real_moves();
+  failures += check_rounded_moves();
   return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

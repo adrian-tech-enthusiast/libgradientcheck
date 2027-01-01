@@ -263,7 +263,7 @@ and `gradient_check_status_text()`, which gives the sentence for one:
 | `GRADIENT_CHECK_CALLBACK_FAILED` | a loss is NaN or infinite |
 | `GRADIENT_CHECK_NOTHING_TO_COMPARE` | there is no value, or only blocks without effect whose gradients are 0 |
 | `GRADIENT_CHECK_ZERO_GRADIENT` | the gradients of a block are all 0, and it has no mark that they have to be |
-| `GRADIENT_CHECK_STEP_TOO_SMALL` | a value is so large that the step doesn't move it by its own length |
+| `GRADIENT_CHECK_STEP_TOO_SMALL` | a value is so large that the step doesn't move it by its own length, as exactly as the limit asks |
 | `GRADIENT_CHECK_LOSS_CHANGES` | the loss isn't the same for the same values |
 
 The error of a block is its largest difference between a gradient and its slope, divided by the
