@@ -39,15 +39,15 @@ You need a C compiler, such as `gcc` or `clang`. This library comes first:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libparameter](https://github.com/adrian-tech-enthusiast/libparameter#installation) | 1.0.0 or later | has the type of the list of parameters, and tells whether a list is complete |
+| [libparameter](https://github.com/adrian-tech-enthusiast/libparameter#installation) | [1.0.0](https://github.com/adrian-tech-enthusiast/libparameter/releases/tag/v1.0.0) or later | has the type of the list of parameters, and tells whether a list is complete |
 
 The build also needs these two, of which it takes only headers. `.github/build.sh` fetches them. A
 program that uses libgradientcheck doesn't need them:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | 2.0.0 or later | answers small questions about numbers |
-| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | 4.0.0 or later | is needed to build libparameter |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.0.0) or later | answers small questions about numbers |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.0.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.0.0) or later | is needed to build libparameter |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
