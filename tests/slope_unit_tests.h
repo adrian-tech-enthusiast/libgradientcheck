@@ -21,12 +21,14 @@
 #ifndef SLOPE_UNIT_TESTS_H
 #define SLOPE_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Run the unit tests of gradient_check_measure_slope().
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_slope_unit_tests(void);
+size_t run_slope_unit_tests(void);
 
 #endif // SLOPE_UNIT_TESTS_H

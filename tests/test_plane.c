@@ -103,9 +103,9 @@ struct gradient_check_loss loss_of_plane(struct test_plane *plane, enum gradient
 }
 
 /** {@inheritdoc} */
-int check_refused_result(const struct gradient_check_result *result, size_t refused_block, const char *name) {
+size_t check_refused_result(const struct gradient_check_result *result, size_t refused_block, const char *name) {
   bool has_no_number = isnan(result->largest_error) && isnan(result->gradient) && isnan(result->slope);
   bool has_no_place = (result->value_count == 0 && result->block == SIZE_MAX && result->place == SIZE_MAX);
-  int failures = unit_test_report("the result has no number and no place after", has_no_number && has_no_place, name);
-  return failures + unit_test_report("the result names the refused block, if there is one, after", result->refused_block == refused_block, name);
+  size_t failures = unit_test_report("the result has no number and no place after", name, has_no_number && has_no_place);
+  return failures + unit_test_report("the result names the refused block, if there is one, after", name, result->refused_block == refused_block);
 }

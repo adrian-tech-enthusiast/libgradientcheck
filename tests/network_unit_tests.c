@@ -21,7 +21,6 @@
 
 #include <math.h>
 #include <stddef.h>
-#include <stdlib.h>
 #include <parameter.h>
 #include <test.h>
 #include "../include/gradient_check.h"
@@ -241,7 +240,7 @@ struct step_case {
 };
 
 /** {@inheritdoc} */
-int run_network_unit_tests(void) {
+size_t run_network_unit_tests(void) {
   static const struct step_case cases[] = {
     {"two losses with the step 1e-5", GRADIENT_CHECK_TWO_LOSSES, 1e-5, 1e-9},
     {"four losses with the step 1e-3", GRADIENT_CHECK_FOUR_LOSSES, 1e-3, 1e-11},
@@ -259,17 +258,17 @@ int run_network_unit_tests(void) {
     {.name = "output weights", .values = network.output_weights, .gradient = network.d_output_weights, .count = UNITS},
     {.name = "output bias", .values = &network.output_bias, .gradient = &network.d_output_bias, .count = 1},
   };
-  int failures = 0;
+  size_t failures = 0;
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
     const struct gradient_check_loss loss = {.calculate = calculate_network, .context = &network, .formula = cases[i].formula, .step = cases[i].step, .error_limit = cases[i].error_limit};
     struct gradient_check_result result;
     enum gradient_check_status status = gradient_check_list(blocks, NETWORK_BLOCKS, &loss, &result);
-    failures += unit_test_report("a right gradient has the small error that the header names for", status == GRADIENT_CHECK_OK && result.value_count == 13, cases[i].name);
+    failures += unit_test_report("a right gradient has the small error that the header names for", cases[i].name, status == GRADIENT_CHECK_OK && result.value_count == 13);
     double right_gradient = network.d_weights[1][0];
     network.d_weights[1][0] = right_gradient * 1.001;
     status = gradient_check_list(blocks, NETWORK_BLOCKS, &loss, &result);
-    failures += unit_test_report("a gradient that is wrong by a thousandth is found with", status == GRADIENT_CHECK_WRONG_GRADIENT && result.block == 0 && result.place == 2, cases[i].name);
+    failures += unit_test_report("a gradient that is wrong by a thousandth is found with", cases[i].name, status == GRADIENT_CHECK_WRONG_GRADIENT && result.block == 0 && result.place == 2);
     network.d_weights[1][0] = right_gradient;
   }
-  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failures;
 }

@@ -21,7 +21,6 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdlib.h>
 #include <test.h>
 #include "../include/gradient_check.h"
 #include "slope_unit_tests.h"
@@ -133,10 +132,10 @@ struct power_case {
  * Four losses are exact up to the fourth power, and take four times the fourth power of the step
  * from the slope of the fifth one.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_formulas(void) {
+static size_t check_formulas(void) {
   static const struct power_case cases[] = {
     {"two losses, the second power", 2, GRADIENT_CHECK_TWO_LOSSES, 2.0},
     {"two losses, the third power", 3, GRADIENT_CHECK_TWO_LOSSES, 3.0 + 1.0 / 64.0},
@@ -144,13 +143,13 @@ static int check_formulas(void) {
     {"four losses, the fourth power", 4, GRADIENT_CHECK_FOUR_LOSSES, 4.0},
     {"four losses, the fifth power", 5, GRADIENT_CHECK_FOUR_LOSSES, 5.0 - 4.0 / 4096.0},
   };
-  int failures = 0;
+  size_t failures = 0;
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
     struct power power = {.number = 1.0, .exponent = cases[i].exponent};
     const struct gradient_check_loss loss = {.calculate = calculate_power, .context = &power, .formula = cases[i].formula, .step = 0.125};
     double slope = gradient_check_measure_slope(&loss, &power.number);
-    failures += unit_test_value(cases[i].name, slope, cases[i].expected, 0.0);
-    failures += unit_test_report("the value has its own number again after", power.number == 1.0, cases[i].name);
+    failures += unit_test_value(cases[i].name, slope, cases[i].expected);
+    failures += unit_test_report("the value has its own number again after", cases[i].name, power.number == 1.0);
   }
   return failures;
 }
@@ -158,44 +157,44 @@ static int check_formulas(void) {
 /**
  * Check the slopes that are 0 or not there, and how many losses a slope needs.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_special_slopes(void) {
+static size_t check_special_slopes(void) {
   double number = 0.0;
   struct gradient_check_loss loss = {.calculate = calculate_kink, .context = &number, .formula = GRADIENT_CHECK_TWO_LOSSES, .step = 0.125};
   double slope = gradient_check_measure_slope(&loss, &number);
-  int failures = unit_test_value("two losses at a kink give the mean of its two slopes", slope, 0.5, 0.0);
+  size_t failures = unit_test_value("two losses at a kink give the mean of its two slopes", slope, 0.5);
   loss.formula = GRADIENT_CHECK_FOUR_LOSSES;
   slope = gradient_check_measure_slope(&loss, &number);
-  failures += unit_test_value("four losses at a kink give the mean of its two slopes", slope, 0.5, 0.0);
+  failures += unit_test_value("four losses at a kink give the mean of its two slopes", slope, 0.5);
 
   struct test_plane plane;
   start_plane(&plane);
   loss = loss_of_plane(&plane, GRADIENT_CHECK_TWO_LOSSES);
   slope = gradient_check_measure_slope(&loss, &plane.values[4]);
-  failures += unit_test_value("a value without effect has the slope 0", slope, 0.0, 0.0);
-  failures += unit_test_report("gradient_check_measure_slope()", plane.call_count == 4, "two losses for the slope, one before and one after");
+  failures += unit_test_value("a value without effect has the slope 0", slope, 0.0);
+  failures += unit_test_report("gradient_check_measure_slope()", "two losses for the slope, one before and one after", plane.call_count == 4);
   start_plane(&plane);
   loss = loss_of_plane(&plane, GRADIENT_CHECK_FOUR_LOSSES);
   slope = gradient_check_measure_slope(&loss, &plane.values[3]);
-  failures += unit_test_value("the slope of a plane is its factor", slope, 4.0, 0.0);
-  return failures + unit_test_report("gradient_check_measure_slope()", plane.call_count == 6, "four losses for the slope, one before and one after");
+  failures += unit_test_value("the slope of a plane is its factor", slope, 4.0);
+  return failures + unit_test_report("gradient_check_measure_slope()", "four losses for the slope, one before and one after", plane.call_count == 6);
 }
 
 /**
  * Check that the limit has no meaning for a single slope.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_unused_limit(void) {
+static size_t check_unused_limit(void) {
   struct test_plane plane;
   start_plane(&plane);
   struct gradient_check_loss loss = loss_of_plane(&plane, GRADIENT_CHECK_TWO_LOSSES);
   loss.error_limit = (double)NAN;
   double slope = gradient_check_measure_slope(&loss, &plane.values[0]);
-  return unit_test_value("gradient_check_measure_slope() doesn't look at the limit", slope, 3.0, 0.0);
+  return unit_test_value("gradient_check_measure_slope() doesn't look at the limit", slope, 3.0);
 }
 
 /**
@@ -221,10 +220,10 @@ struct refused_number {
 /**
  * Check every argument that is refused.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_refused_arguments(void) {
+static size_t check_refused_arguments(void) {
   static const struct refused_number steps[] = {
     {"a step of 0", 0.0},
     {"a step below 0", -0.001},
@@ -243,13 +242,13 @@ static int check_refused_arguments(void) {
   start_plane(&plane);
   const struct gradient_check_loss right_loss = loss_of_plane(&plane, GRADIENT_CHECK_TWO_LOSSES);
   double slope = gradient_check_measure_slope(NULL, &plane.values[0]);
-  int failures = unit_test_value("gradient_check_measure_slope() without a loss", slope, (double)NAN, 0.0);
+  size_t failures = unit_test_value("gradient_check_measure_slope() without a loss", slope, (double)NAN);
   slope = gradient_check_measure_slope(&right_loss, NULL);
-  failures += unit_test_value("gradient_check_measure_slope() without a value", slope, (double)NAN, 0.0);
+  failures += unit_test_value("gradient_check_measure_slope() without a value", slope, (double)NAN);
   struct gradient_check_loss loss = right_loss;
   loss.calculate = NULL;
   slope = gradient_check_measure_slope(&loss, &plane.values[0]);
-  failures += unit_test_value("gradient_check_measure_slope() without a function", slope, (double)NAN, 0.0);
+  failures += unit_test_value("gradient_check_measure_slope() without a function", slope, (double)NAN);
   for (int formula = 0; formula < 6; formula++) {
     loss = right_loss;
     loss.formula = (enum gradient_check_formula)formula;
@@ -257,20 +256,20 @@ static int check_refused_arguments(void) {
     double expected = (formula == 2 || formula == 4) ? 3.0 : (double)NAN;
     char name[] = "gradient_check_measure_slope() with the formula 0";
     name[sizeof(name) - 2] = (char)('0' + formula);
-    failures += unit_test_value(name, slope, expected, 0.0);
+    failures += unit_test_value(name, slope, expected);
   }
   for (size_t i = 0; i < sizeof(steps) / sizeof(steps[0]); i++) {
     loss = right_loss;
     loss.step = steps[i].number;
     slope = gradient_check_measure_slope(&loss, &plane.values[0]);
-    failures += unit_test_value(steps[i].name, slope, (double)NAN, 0.0);
+    failures += unit_test_value(steps[i].name, slope, (double)NAN);
   }
   for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); i++) {
     plane.values[0] = values[i].number;
     slope = gradient_check_measure_slope(&right_loss, &plane.values[0]);
-    failures += unit_test_value(values[i].name, slope, (double)NAN, 0.0);
+    failures += unit_test_value(values[i].name, slope, (double)NAN);
     bool is_same = unit_test_is_same_number(plane.values[0], values[i].number);
-    failures += unit_test_report("the value keeps its number for", is_same, values[i].name);
+    failures += unit_test_report("the value keeps its number for", values[i].name, is_same);
   }
   return failures;
 }
@@ -305,10 +304,10 @@ struct failing_loss_case {
 /**
  * Check a loss that fails in each of its six calls, and one that isn't the same each time.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_failing_losses(void) {
+static size_t check_failing_losses(void) {
   static const struct failing_loss_case cases[] = {
     {"a loss that is NaN before the slope", PLANE_MISTAKE_NAN, 0},
     {"a loss that is NaN at the first step", PLANE_MISTAKE_NAN, 1},
@@ -322,7 +321,7 @@ static int check_failing_losses(void) {
     {"a loss that draws random numbers", PLANE_MISTAKE_RANDOM, 0},
     {"a loss that learns", PLANE_MISTAKE_LEARNS, 0},
   };
-  int failures = 0;
+  size_t failures = 0;
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
     struct test_plane plane;
     start_plane(&plane);
@@ -330,8 +329,8 @@ static int check_failing_losses(void) {
     plane.wrong_call = cases[i].wrong_call;
     const struct gradient_check_loss loss = loss_of_plane(&plane, GRADIENT_CHECK_FOUR_LOSSES);
     double slope = gradient_check_measure_slope(&loss, &plane.values[0]);
-    failures += unit_test_value(cases[i].name, slope, (double)NAN, 0.0);
-    failures += unit_test_report("the value has its own number again after", plane.values[0] == 0.25, cases[i].name);
+    failures += unit_test_value(cases[i].name, slope, (double)NAN);
+    failures += unit_test_report("the value has its own number again after", cases[i].name, plane.values[0] == 0.25);
   }
   return failures;
 }
@@ -339,30 +338,30 @@ static int check_failing_losses(void) {
 /**
  * Check numbers that become infinite on the way.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_infinite_numbers(void) {
+static size_t check_infinite_numbers(void) {
   double number = 0.0;
   struct gradient_check_loss loss = {.calculate = calculate_jump, .context = &number, .formula = GRADIENT_CHECK_TWO_LOSSES, .step = 0.125};
   double slope = gradient_check_measure_slope(&loss, &number);
-  int failures = unit_test_value("a difference of two losses that is infinite", slope, (double)NAN, 0.0);
+  size_t failures = unit_test_value("a difference of two losses that is infinite", slope, (double)NAN);
   loss.calculate = calculate_kink;
   loss.step = 1e308;
   number = 1.7e308;
   slope = gradient_check_measure_slope(&loss, &number);
-  failures += unit_test_value("a value that is infinite one step up", slope, (double)NAN, 0.0);
+  failures += unit_test_value("a value that is infinite one step up", slope, (double)NAN);
   number = -1.7e308;
   slope = gradient_check_measure_slope(&loss, &number);
-  failures += unit_test_value("a value that is infinite one step down", slope, (double)NAN, 0.0);
-  failures += unit_test_value("it keeps its number", number, -1.7e308, 0.0);
+  failures += unit_test_value("a value that is infinite one step down", slope, (double)NAN);
+  failures += unit_test_value("it keeps its number", number, -1.7e308);
   loss.calculate = calculate_jump;
   loss.step = 0.25e308;
   loss.formula = GRADIENT_CHECK_FOUR_LOSSES;
   number = 1.5e308;
   slope = gradient_check_measure_slope(&loss, &number);
-  failures += unit_test_value("a value that is infinite two steps up", slope, (double)NAN, 0.0);
-  return failures + unit_test_value("it has its own number again", number, 1.5e308, 0.0);
+  failures += unit_test_value("a value that is infinite two steps up", slope, (double)NAN);
+  return failures + unit_test_value("it has its own number again", number, 1.5e308);
 }
 
 /**
@@ -410,10 +409,10 @@ struct real_move_case {
  * Check how far a real move may be from its step. Around 1.5 * 2^52, a double has no digits behind
  * the point, so a step of 49.6 moves a value by 50, and one of 30.4 by 30.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_real_moves(void) {
+static size_t check_real_moves(void) {
   static const struct real_move_case cases[] = {
     {"two losses, and a move that is 0.8 % longer", 0x1.8p52, 49.6, GRADIENT_CHECK_TWO_LOSSES, 100.0 / 99.2},
     {"two losses, and a move that is 1.3 % shorter", 0x1.8p52, 30.4, GRADIENT_CHECK_TWO_LOSSES, (double)NAN},
@@ -421,12 +420,12 @@ static int check_real_moves(void) {
     {"two losses, and a second step that nobody takes", 0x1p53 - 1.0, 1.0, GRADIENT_CHECK_TWO_LOSSES, 1.0},
     {"four losses, and a second step of half its length", 0x1p53 - 1.0, 1.0, GRADIENT_CHECK_FOUR_LOSSES, (double)NAN},
   };
-  int failures = 0;
+  size_t failures = 0;
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
     double number = cases[i].number;
     const struct gradient_check_loss loss = {.calculate = calculate_kink, .context = &number, .formula = cases[i].formula, .step = cases[i].step};
     double slope = gradient_check_measure_slope(&loss, &number);
-    failures += unit_test_value(cases[i].name, slope, cases[i].expected, 0.0);
+    failures += unit_test_value(cases[i].name, slope, cases[i].expected);
   }
   return failures;
 }
@@ -435,24 +434,25 @@ static int check_real_moves(void) {
  * Check that a value has its own number again when its moves are rounded: from 0.0001, one step or
  * two steps of 0.001 down and up again end beside it.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_rounded_moves(void) {
+static size_t check_rounded_moves(void) {
+  struct unit_test_tolerance tolerance = unit_test_within(1e-12);
   struct power power = {.number = 1e-4, .exponent = 1};
   struct gradient_check_loss loss = {.calculate = calculate_power, .context = &power, .formula = GRADIENT_CHECK_TWO_LOSSES, .step = 1e-3};
   double slope = gradient_check_measure_slope(&loss, &power.number);
-  int failures = unit_test_value("two losses, and moves that are rounded", slope, 1.0, 1e-12);
-  failures += unit_test_value("two losses leave its own number", power.number, 1e-4, 0.0);
+  size_t failures = unit_test_close_value("two losses, and moves that are rounded", tolerance, slope, 1.0);
+  failures += unit_test_value("two losses leave its own number", power.number, 1e-4);
   loss.formula = GRADIENT_CHECK_FOUR_LOSSES;
   slope = gradient_check_measure_slope(&loss, &power.number);
-  failures += unit_test_value("four losses, and moves that are rounded", slope, 1.0, 1e-12);
-  return failures + unit_test_value("four losses leave its own number", power.number, 1e-4, 0.0);
+  failures += unit_test_close_value("four losses, and moves that are rounded", tolerance, slope, 1.0);
+  return failures + unit_test_value("four losses leave its own number", power.number, 1e-4);
 }
 
 /** {@inheritdoc} */
-int run_slope_unit_tests(void) {
-  int failures = check_formulas();
+size_t run_slope_unit_tests(void) {
+  size_t failures = check_formulas();
   failures += check_special_slopes();
   failures += check_unused_limit();
   failures += check_refused_arguments();
@@ -460,5 +460,5 @@ int run_slope_unit_tests(void) {
   failures += check_infinite_numbers();
   failures += check_real_moves();
   failures += check_rounded_moves();
-  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failures;
 }

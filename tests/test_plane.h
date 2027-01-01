@@ -182,9 +182,9 @@ struct gradient_check_loss loss_of_plane(struct test_plane *plane, enum gradient
  * @param const char *name
  *   The case, for the line of the check.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-int check_refused_result(const struct gradient_check_result *result, size_t refused_block, const char *name);
+size_t check_refused_result(const struct gradient_check_result *result, size_t refused_block, const char *name);
 
 #endif // TEST_PLANE_H

@@ -22,7 +22,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
 #include <parameter.h>
 #include <test.h>
@@ -104,10 +103,10 @@ static const struct gradient_case gradient_cases[] = {
  * @param const char *subject
  *   What the line of the check begins with.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_gradient(const struct gradient_case *row, enum gradient_check_formula formula, const char *subject) {
+static size_t check_gradient(const struct gradient_case *row, enum gradient_check_formula formula, const char *subject) {
   struct test_plane plane;
   start_plane(&plane);
   memcpy(plane.gradient, row->gradient, sizeof(row->gradient));
@@ -119,25 +118,25 @@ static int check_gradient(const struct gradient_case *row, enum gradient_check_f
   size_t gradient_place = (2 * row->block) + row->place;
   bool has_right_place = (result.block == row->block && result.place == row->place);
   bool has_right_numbers = (result.largest_error == row->error && result.gradient == row->gradient[gradient_place] && result.slope == row->slope);
-  int failures = unit_test_report(subject, status == expected, row->name);
-  failures += unit_test_report((formula == GRADIENT_CHECK_TWO_LOSSES) ? "two losses name the place of" : "four losses name the place of", has_right_place, row->name);
-  failures += unit_test_report((formula == GRADIENT_CHECK_TWO_LOSSES) ? "two losses give the numbers of" : "four losses give the numbers of", has_right_numbers, row->name);
+  size_t failures = unit_test_report(subject, row->name, status == expected);
+  failures += unit_test_report((formula == GRADIENT_CHECK_TWO_LOSSES) ? "two losses name the place of" : "four losses name the place of", row->name, has_right_place);
+  failures += unit_test_report((formula == GRADIENT_CHECK_TWO_LOSSES) ? "two losses give the numbers of" : "four losses give the numbers of", row->name, has_right_numbers);
   bool is_counted = (result.value_count == PLANE_VALUES && result.refused_block == SIZE_MAX);
   bool has_right_calls = (plane.call_count == 2 + (PLANE_VALUES * (size_t)formula));
-  failures += unit_test_report((formula == GRADIENT_CHECK_TWO_LOSSES) ? "two losses compare each value of" : "four losses compare each value of", is_counted && has_right_calls, row->name);
+  failures += unit_test_report((formula == GRADIENT_CHECK_TWO_LOSSES) ? "two losses compare each value of" : "four losses compare each value of", row->name, is_counted && has_right_calls);
   bool has_same_values = unit_test_are_same_numbers(plane.values, before.values, PLANE_VALUES);
   bool has_same_gradient = unit_test_are_same_numbers(plane.gradient, before.gradient, PLANE_VALUES);
-  return failures + unit_test_report((formula == GRADIENT_CHECK_TWO_LOSSES) ? "two losses change nothing with" : "four losses change nothing with", has_same_values && has_same_gradient, row->name);
+  return failures + unit_test_report((formula == GRADIENT_CHECK_TWO_LOSSES) ? "two losses change nothing with" : "four losses change nothing with", row->name, has_same_values && has_same_gradient);
 }
 
 /**
  * Check every gradient with both formulas.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_gradients(void) {
-  int failures = 0;
+static size_t check_gradients(void) {
+  size_t failures = 0;
   for (size_t i = 0; i < sizeof(gradient_cases) / sizeof(gradient_cases[0]); i++) {
     failures += check_gradient(&gradient_cases[i], GRADIENT_CHECK_TWO_LOSSES, "two losses tell apart");
     failures += check_gradient(&gradient_cases[i], GRADIENT_CHECK_FOUR_LOSSES, "four losses tell apart");
@@ -148,10 +147,10 @@ static int check_gradients(void) {
 /**
  * Check that an error has to be below the limit: the same number is too large.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_limit(void) {
+static size_t check_limit(void) {
   struct test_plane plane;
   start_plane(&plane);
   plane.gradient[3] = 2.0;
@@ -159,57 +158,57 @@ static int check_limit(void) {
   struct gradient_check_result result;
   loss.error_limit = 0.5;
   enum gradient_check_status status = gradient_check_list(plane.blocks, PLANE_BLOCKS, &loss, &result);
-  int failures = unit_test_report("gradient_check_list()", status == GRADIENT_CHECK_WRONG_GRADIENT && result.largest_error == 0.5, "an error that is as large as the limit is too large");
+  size_t failures = unit_test_report("gradient_check_list()", "an error that is as large as the limit is too large", status == GRADIENT_CHECK_WRONG_GRADIENT && result.largest_error == 0.5);
   loss.error_limit = 0.5 + 0x1p-52;
   status = gradient_check_list(plane.blocks, PLANE_BLOCKS, &loss, &result);
-  return failures + unit_test_report("gradient_check_list()", status == GRADIENT_CHECK_OK && result.largest_error == 0.5, "an error right below the limit isn't");
+  return failures + unit_test_report("gradient_check_list()", "an error right below the limit isn't", status == GRADIENT_CHECK_OK && result.largest_error == 0.5);
 }
 
 /**
  * Check a gradient that is very much larger than every slope: no number on the way is infinite.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_huge_gradient(void) {
+static size_t check_huge_gradient(void) {
   struct test_plane plane;
   start_plane(&plane);
   plane.gradient[2] = 1e308;
   struct gradient_check_loss loss = loss_of_plane(&plane, GRADIENT_CHECK_TWO_LOSSES);
   struct gradient_check_result result;
   enum gradient_check_status status = gradient_check_list(plane.blocks, PLANE_BLOCKS, &loss, &result);
-  return unit_test_report("gradient_check_list()", status == GRADIENT_CHECK_WRONG_GRADIENT && result.largest_error == 1.0 && result.place == 0, "a gradient that is far too large has the error 1");
+  return unit_test_report("gradient_check_list()", "a gradient that is far too large has the error 1", status == GRADIENT_CHECK_WRONG_GRADIENT && result.largest_error == 1.0 && result.place == 0);
 }
 
 /**
  * Check that one block gives the same as a list with only this block, with a name and without one.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_single_block(void) {
+static size_t check_single_block(void) {
   struct test_plane plane;
   start_plane(&plane);
   plane.gradient[3] = 3.0;
   const struct gradient_check_loss loss = loss_of_plane(&plane, GRADIENT_CHECK_FOUR_LOSSES);
   struct gradient_check_result listed;
   enum gradient_check_status status = gradient_check_list(&plane.blocks[1], 1, &loss, &listed);
-  int failures = unit_test_report("gradient_check_list()", status == GRADIENT_CHECK_WRONG_GRADIENT && listed.largest_error == 0.25 && listed.block == 0, "a list of one block");
+  size_t failures = unit_test_report("gradient_check_list()", "a list of one block", status == GRADIENT_CHECK_WRONG_GRADIENT && listed.largest_error == 0.25 && listed.block == 0);
   struct gradient_check_result single;
   status = gradient_check_block(&plane.blocks[1], &loss, &single);
   bool has_same_place = (single.block == 0 && single.place == listed.place && single.value_count == 2);
-  failures += unit_test_report("gradient_check_block()", status == GRADIENT_CHECK_WRONG_GRADIENT && has_same_place && single.largest_error == listed.largest_error, "gives the same as the list");
+  failures += unit_test_report("gradient_check_block()", "gives the same as the list", status == GRADIENT_CHECK_WRONG_GRADIENT && has_same_place && single.largest_error == listed.largest_error);
   const struct parameter_block unnamed = {.values = &plane.values[2], .gradient = &plane.gradient[2], .count = 2};
   status = gradient_check_block(&unnamed, &loss, &single);
   has_same_place = (single.block == 0 && single.place == listed.place && single.value_count == 2);
-  failures += unit_test_report("gradient_check_block()", status == GRADIENT_CHECK_WRONG_GRADIENT && has_same_place && single.largest_error == listed.largest_error, "needs no name");
+  failures += unit_test_report("gradient_check_block()", "needs no name", status == GRADIENT_CHECK_WRONG_GRADIENT && has_same_place && single.largest_error == listed.largest_error);
   plane.gradient[3] = 4.0;
   status = gradient_check_block(&unnamed, &loss, &single);
-  failures += unit_test_report("gradient_check_block()", status == GRADIENT_CHECK_OK && single.largest_error == 0.0, "says when a gradient is right");
+  failures += unit_test_report("gradient_check_block()", "says when a gradient is right", status == GRADIENT_CHECK_OK && single.largest_error == 0.0);
   plane.gradient[1] = -1.0;
   const struct parameter_block negative = {.values = &plane.values[1], .gradient = &plane.gradient[1], .count = 1};
   status = gradient_check_block(&negative, &loss, &single);
-  return failures + unit_test_report("gradient_check_block()", status == GRADIENT_CHECK_WRONG_GRADIENT && single.largest_error == 0.5, "divides by a size, also when every slope is below 0");
+  return failures + unit_test_report("gradient_check_block()", "divides by a size, also when every slope is below 0", status == GRADIENT_CHECK_WRONG_GRADIENT && single.largest_error == 0.5);
 }
 
 /**
@@ -300,10 +299,10 @@ struct large_value_case {
  * end too near to those of the step, nothing is known about the gradient. The border is half of the
  * limit: around 1.5 * 2^52, the real move for a step of 49.6 is 0.81 % longer.
  *
- * @return int
+ * @return size_t
  *   The number of failed checks.
  */
-static int check_large_values(void) {
+static size_t check_large_values(void) {
   static const struct large_value_case cases[] = {
     {"two losses at 100,000.7", 100000.7, GRADIENT_CHECK_TWO_LOSSES, 1e-5, 1e-6, GRADIENT_CHECK_OK},
     {"two losses at 1,000,000.7", 1000000.7, GRADIENT_CHECK_TWO_LOSSES, 1e-5, 1e-6, GRADIENT_CHECK_STEP_TOO_SMALL},
@@ -315,7 +314,7 @@ static int check_large_values(void) {
     {"a move error just above half of the limit", 0x1.8p52, GRADIENT_CHECK_TWO_LOSSES, 49.6, 0.0158, GRADIENT_CHECK_STEP_TOO_SMALL},
     {"a move error of 1.3 %, and a limit of 50 %", 0x1.8p52, GRADIENT_CHECK_TWO_LOSSES, 30.4, 0.5, GRADIENT_CHECK_STEP_TOO_SMALL},
   };
-  int failures = 0;
+  size_t failures = 0;
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
     struct parabola parabola = {.number = cases[i].number, .lowest = cases[i].number - 1.0};
     double gradient = 2.0;
@@ -323,17 +322,17 @@ static int check_large_values(void) {
     const struct gradient_check_loss loss = {.calculate = calculate_parabola, .context = &parabola, .formula = cases[i].formula, .step = cases[i].step, .error_limit = cases[i].error_limit};
     struct gradient_check_result result;
     enum gradient_check_status status = gradient_check_block(&block, &loss, &result);
-    failures += unit_test_report("gradient_check_block()", status == cases[i].expected, cases[i].name);
+    failures += unit_test_report("gradient_check_block()", cases[i].name, status == cases[i].expected);
   }
   return failures;
 }
 
 /** {@inheritdoc} */
-int run_compare_unit_tests(void) {
-  int failures = check_gradients();
+size_t run_compare_unit_tests(void) {
+  size_t failures = check_gradients();
   failures += check_limit();
   failures += check_huge_gradient();
   failures += check_single_block();
   failures += check_large_values();
-  return (failures == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failures;
 }

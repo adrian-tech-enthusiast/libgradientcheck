@@ -34,11 +34,11 @@
  */
 int main(void) {
   static const struct unit_test_group groups[] = {
-    {"the slope at one value", run_slope_unit_tests},
-    {"right and wrong gradients", run_compare_unit_tests},
-    {"the gradient of a small network", run_network_unit_tests},
-    {"what is refused", run_refusal_unit_tests},
-    {"the sentences for the statuses", run_status_unit_tests},
+    {"the slope at one value", run_slope_unit_tests, NULL},
+    {"right and wrong gradients", run_compare_unit_tests, NULL},
+    {"the gradient of a small network", run_network_unit_tests, NULL},
+    {"what is refused", run_refusal_unit_tests, NULL},
+    {"the sentences for the statuses", run_status_unit_tests, NULL},
   };
-  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]), NULL, NULL);
+  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]));
 }
