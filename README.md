@@ -18,6 +18,8 @@ calculates the loss again, and compares the change with the gradient that the ba
   slope that was measured.
 - **Two formulas:** with two losses for each value, or with four, which are about a hundred times as
   exact.
+- **A model at its start can be checked too:** `gradient_check_move_values()` moves each value a
+  little first, because a last layer of zeros leaves the layers before it without a gradient.
 - **It finds a forgotten backward pass:** a block whose gradients are all 0 is refused, unless the
   model says that no loss depends on it.
 - **It finds a loss that can't be checked:** one that draws random numbers, that learns, or that
@@ -49,8 +51,8 @@ program that uses libgradientcheck doesn't need them:
 | [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.0) or later | answers small questions about numbers |
 | [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.2.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.2.0) or later | is needed to build libparameter |
 
-Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
-`.github/build.sh` fetches it.
+Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest) and
+[libprng](https://github.com/adrian-tech-enthusiast/libprng), and `.github/build.sh` fetches both.
 
 ## Installation
 
@@ -208,6 +210,21 @@ It prints:
 The slope is 0.7864477330, and 1 - tanh(x) * tanh(x) is 0.7864477330.
 ```
 
+### A network at its start
+
+Many networks begin with a last layer of zeros. Then no error comes back to the layers before it,
+their gradients are all 0, and a check refuses them with `GRADIENT_CHECK_ZERO_GRADIENT`. Move each
+value a little first, and then calculate the gradient for the new values:
+
+```c
+struct prng prng = prng_start(1);
+enum gradient_check_status status = gradient_check_move_values(blocks, block_count, prng_uniform, &prng, 0.1);
+```
+
+Each value moves by 0.1 at most, to either side. The random numbers come from your program. This is
+the generator of [libprng](https://github.com/adrian-tech-enthusiast/libprng). Any other function
+works too, when it takes a pointer and gives a `double` in `[0, 1)`.
+
 ### What a check needs
 
 - **The gradient comes first:** calculate it for the values as they are, and then call the check.
@@ -216,7 +233,7 @@ The slope is 0.7864477330, and 1 - tanh(x) * tanh(x) is 0.7864477330.
 - **No value is near a kink.** A function such as `max(0, x)` has no slope at 0. When a value makes
   the loss cross it, the slope is wrong and the gradient may be right. Take other values then.
 - **The last layer isn't 0.** In a network at its start, many gradients are 0 because the weights
-  of its last layer are. Give each value a small random move first.
+  of its last layer are. Move each value first, with `gradient_check_move_values()`.
 - **The values aren't too large.** When all gradients of a block are tiny, the rounding errors of
   the loss are large beside them, and a right gradient is called wrong.
 - **The model is small:** each value needs two or four losses.
@@ -237,6 +254,7 @@ Each function is described in [`include/gradient_check.h`](include/gradient_chec
 |---|---|
 | `enum gradient_check_status gradient_check_list(const struct parameter_block *blocks, size_t block_count, const struct gradient_check_loss *loss, struct gradient_check_result *result_out)` | compares the gradient of a whole model with the slopes of its loss |
 | `enum gradient_check_status gradient_check_block(const struct parameter_block *block, const struct gradient_check_loss *loss, struct gradient_check_result *result_out)` | does the same for one array, such as the input of a layer. It needs no name |
+| `enum gradient_check_status gradient_check_move_values(const struct parameter_block *blocks, size_t block_count, gradient_check_uniform_function uniform, void *context, double largest_move)` | moves each value by a small random number, before the gradient is calculated |
 | `double gradient_check_measure_slope(const struct gradient_check_loss *loss, double *value)` | measures the slope for one value, and compares nothing. NaN when it can't |
 
 What the program gives in `struct gradient_check_loss`:
@@ -256,11 +274,11 @@ and `gradient_check_status_text()`, which gives the sentence for one:
 |---|---|
 | `GRADIENT_CHECK_OK` | each value was compared, and the gradient is right |
 | `GRADIENT_CHECK_WRONG_GRADIENT` | each value was compared, and the gradient is wrong |
-| `GRADIENT_CHECK_BAD_ARGUMENT` | a pointer is `NULL`, a field of the loss isn't set, a block isn't complete, or there is no gradient |
+| `GRADIENT_CHECK_BAD_ARGUMENT` | a pointer is `NULL`, a field of the loss isn't set, a block isn't complete, there is no gradient, or the largest move isn't above 0 and finite |
 | `GRADIENT_CHECK_NOT_FINITE` | a value or its gradient is NaN or infinite |
 | `GRADIENT_CHECK_TOO_LARGE` | a number on the way is infinite, or the list has more values than any memory |
 | `GRADIENT_CHECK_WRONG_FORM` | the blocks don't belong together, such as two with one name |
-| `GRADIENT_CHECK_CALLBACK_FAILED` | a loss is NaN or infinite |
+| `GRADIENT_CHECK_CALLBACK_FAILED` | a loss is NaN or infinite, or the generator gave a number that isn't in `[0, 1)` |
 | `GRADIENT_CHECK_NOTHING_TO_COMPARE` | there is no value, or only blocks without effect whose gradients are 0 |
 | `GRADIENT_CHECK_ZERO_GRADIENT` | the gradients of a block are all 0, and it has no mark that they have to be |
 | `GRADIENT_CHECK_STEP_TOO_SMALL` | a value is so large that the step doesn't move it by its own length, as exactly as the limit asks |
@@ -272,12 +290,14 @@ rounding errors, so its difference is divided by the largest gradient of the who
 
 ## How it is built
 
-The library has three parts, one file each in `src/`:
+The library has five parts, one file each in `src/`:
 
 | File | Its part |
 |---|---|
 | `compare.c` | the gradient of a model: its blocks, their errors, and the largest one |
 | `slopes.c` | the slope for one value, with both formulas |
+| `move.c` | the small random move of each value, before a check |
+| `list_form.c` | whether the blocks of a list belong together, for a check and for a move |
 | `status_codes.c` | the sentence for each answer |
 
 This is the way of `gradient_check_list()`:

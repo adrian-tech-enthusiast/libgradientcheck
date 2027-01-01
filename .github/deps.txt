@@ -4,3 +4,4 @@ libnum v2.2.0 public
 liballocator v4.2.0 public
 libparameter v1.0.0 public
 libtest v4.0.0 public tests
+libprng v4.0.0 public tests
