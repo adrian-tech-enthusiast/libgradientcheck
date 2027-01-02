@@ -51,7 +51,8 @@
  * - A check needs two or four losses for each value, and two more. So take a small model, and only
  *   a few examples.
  *
- * The library asks for no memory, prints nothing, and keeps nothing between two calls.
+ * The library asks for no memory, prints nothing, and keeps nothing between two calls. So several
+ * threads can use it at the same time, each with a model of its own.
  */
 
 #ifndef GRADIENT_CHECK_H
