@@ -127,6 +127,31 @@ static size_t check_moves(void) {
 }
 
 /**
+ * Check the moves that leave a value as it is: one that the rounding takes away, and those of a
+ * generator that always gives 0.5.
+ *
+ * @return size_t
+ *   The number of failed checks.
+ */
+static size_t check_lost_moves(void) {
+  struct test_plane plane;
+  start_plane(&plane);
+  plane.values[4] = 1e17;
+  struct test_plane before = plane;
+  struct number_list list = {.draw_count = 0};
+  memcpy(list.numbers, right_numbers, sizeof(right_numbers));
+  enum gradient_check_status status = gradient_check_move_values(plane.blocks, PLANE_BLOCKS, draw_number, &list, 0.1);
+  size_t failures = unit_test_report("gradient_check_move_values()", "takes a value that is too large for its move", status == GRADIENT_CHECK_OK);
+  failures += unit_test_value("a value that is too large for its move", plane.values[4], 1e17);
+  failures += unit_test_value("the value in front of it", plane.values[3], moved_values[3]);
+  plane = before;
+  list = (struct number_list){.numbers = {0.5, 0.5, 0.5, 0.5, 0.5}};
+  status = gradient_check_move_values(plane.blocks, PLANE_BLOCKS, draw_number, &list, 0.1);
+  failures += unit_test_report("gradient_check_move_values()", "takes a generator that always gives 0.5", status == GRADIENT_CHECK_OK);
+  return failures + unit_test_identical("the values after moves of 0", plane.values, before.values, PLANE_VALUES);
+}
+
+/**
  * Check a call that is refused before anything happens: no number is drawn, and no value moves.
  *
  * @param const struct test_plane *plane
@@ -250,6 +275,7 @@ static size_t check_wrong_numbers(void) {
 size_t run_move_unit_tests(void) {
   size_t failures = check_moves();
   failures += check_wrong_arguments();
+  failures += check_lost_moves();
   failures += check_wrong_lists();
   return failures + check_wrong_numbers();
 }
