@@ -34,7 +34,7 @@ const char* gradient_check_status_text(enum gradient_check_status status) {
     case GRADIENT_CHECK_WRONG_FORM:
       return "The blocks of the list don't belong together: parameter_check() refuses it.";
     case GRADIENT_CHECK_CALLBACK_FAILED:
-      return "A loss is NaN or infinite, or the generator gave a number that isn't in [0, 1).";
+      return "A loss is NaN or infinite, or the generator gave a number that isn't 0 or more and less than 1.";
     case GRADIENT_CHECK_WRONG_GRADIENT:
       return "The gradient is wrong.";
     case GRADIENT_CHECK_NOTHING_TO_COMPARE:

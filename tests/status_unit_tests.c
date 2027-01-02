@@ -59,7 +59,7 @@ static const struct status_test status_tests[] = {
   {"the sentence for GRADIENT_CHECK_NOT_FINITE", GRADIENT_CHECK_NOT_FINITE, "A value or its gradient is NaN or infinite."},
   {"the sentence for GRADIENT_CHECK_TOO_LARGE", GRADIENT_CHECK_TOO_LARGE, "A moved value or the difference of two losses is infinite, or the list has more values than any memory."},
   {"the sentence for GRADIENT_CHECK_WRONG_FORM", GRADIENT_CHECK_WRONG_FORM, "The blocks of the list don't belong together: parameter_check() refuses it."},
-  {"the sentence for GRADIENT_CHECK_CALLBACK_FAILED", GRADIENT_CHECK_CALLBACK_FAILED, "A loss is NaN or infinite, or the generator gave a number that isn't in [0, 1)."},
+  {"the sentence for GRADIENT_CHECK_CALLBACK_FAILED", GRADIENT_CHECK_CALLBACK_FAILED, "A loss is NaN or infinite, or the generator gave a number that isn't 0 or more and less than 1."},
   {"the sentence for GRADIENT_CHECK_WRONG_GRADIENT", GRADIENT_CHECK_WRONG_GRADIENT, "The gradient is wrong."},
   {"the sentence for GRADIENT_CHECK_NOTHING_TO_COMPARE", GRADIENT_CHECK_NOTHING_TO_COMPARE, "There is nothing to compare: no value, or only blocks without effect whose gradients are all 0."},
   {"the sentence for GRADIENT_CHECK_ZERO_GRADIENT", GRADIENT_CHECK_ZERO_GRADIENT, "The gradients of a block are all 0, and it has no mark that they have to be."},
