@@ -303,6 +303,11 @@ typedef double (*gradient_check_uniform_function)(void *context);
  * value, in the order of the list. So the same numbers give the same moves. A move of 0.1 is a good
  * one for values around 1.
  *
+ * A value can keep its number, and the status is GRADIENT_CHECK_OK all the same. The sum is rounded
+ * to a double, so a large value loses a small move: 1e17 + 0.1 is 1e17. And the number 0.5 is a
+ * move of 0, so a generator that always gives 0.5 moves nothing. A gradient that is still 0
+ * everywhere afterwards is refused by gradient_check_list().
+ *
  * @param const struct parameter_block *blocks
  *   The parameters of the model, as for gradient_check_list(). They need no gradient. One that is
  *   there stays as it is, and belongs to the values from before the move.
@@ -316,7 +321,8 @@ typedef double (*gradient_check_uniform_function)(void *context);
  *   How far a value is moved at most, to either side: above 0 and finite.
  *
  * @return enum gradient_check_status
- *   GRADIENT_CHECK_OK when each value was moved. It says nothing about a gradient here.
+ *   GRADIENT_CHECK_OK when each value got its move, also one that the rounding has taken away. It
+ *   says nothing about a gradient here.
  *   GRADIENT_CHECK_BAD_ARGUMENT for a NULL pointer, for a largest move that isn't above 0 and
  *   finite, and for a block without a name, without values or with the count 0.
  *   GRADIENT_CHECK_WRONG_FORM for blocks that don't belong together, as parameter_check() says.
