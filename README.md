@@ -41,15 +41,15 @@ You need a C compiler, such as `gcc` or `clang`. This library comes first:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libparameter](https://github.com/adrian-tech-enthusiast/libparameter#installation) | [1.0.1](https://github.com/adrian-tech-enthusiast/libparameter/releases/tag/v1.0.1) or later | has the type of the list of parameters, and tells whether a list is complete |
+| [libparameter](https://github.com/adrian-tech-enthusiast/libparameter#installation) | [1.0.3](https://github.com/adrian-tech-enthusiast/libparameter/releases/tag/v1.0.3) or later | has the type of the list of parameters, and tells whether a list is complete |
 
 The build also needs these two, of which it takes only headers. `.github/build.sh` fetches them. A
 program that uses libgradientcheck doesn't need them:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.0) or later | answers small questions about numbers |
-| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.2.2](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.2.2) or later | is needed to build libparameter |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.1) or later | answers small questions about numbers |
+| [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.3.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.3.0) or later | is needed to build libparameter |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest) and
 [libprng](https://github.com/adrian-tech-enthusiast/libprng), and `.github/build.sh` fetches both.
@@ -58,12 +58,12 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libgradientcheck/releases). These commands
-install version 1.1.1:
+install version 1.1.2:
 
 1. Install libparameter, and then download the library and its two headers:
 
    ```bash
-   VERSION=v1.1.1
+   VERSION=v1.1.2
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libgradientcheck/releases/download/$VERSION/libgradientcheck.so.1 -o /usr/local/lib/libgradientcheck.so.1
    sudo ln -sf libgradientcheck.so.1 /usr/local/lib/libgradientcheck.so
    for header in gradient_check gradient_check_status_codes; do
